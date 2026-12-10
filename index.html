@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณค่างวดอัจฉริยะ (Installment Calculator)</title>
+    <!-- โหลด Tailwind CSS สำหรับจัดรูปแบบที่ทันสมัยและรองรับทุกหน้าจอ -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด html2canvas สำหรับแปลงส่วนสรุปผลเป็นไฟล์รูปภาพ PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- โหลด Google Fonts ภาษาไทย (Prompt และ Sarabun) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        body: ['Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* สไตล์เพิ่มเติมสำหรับ Print CSS โดยเฉพาะ */
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            /* ซ่อนส่วนที่ไม่ต้องการให้ปรากฏในหน้ากระดาษพิมพ์ */
+            .no-print {
+                display: none !important;
+            }
+            /* ขยายส่วนสรุปผลให้เต็มหน้ากระดาษ */
+            .print-full-width {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+                padding: 16px !important;
+            }
+            /* แสดงตารางทั้งหมดเวลาปริ้น แม้จะถูกย่อไว้บนหน้าจอ */
+            #scheduleContainer.collapsed {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            #gradientOverlay, #toggleScheduleBtn {
+                display: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 15mm;
+            }
+        }
+
+        /* ซ่อนลูกศรในช่อง input number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- แถบหัวข้อด้านบน (ซ่อนเวลาพิมพ์) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 to-brand-500 text-white flex items-center justify-center shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">คำนวณค่างวด</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">วางแผนการผ่อนชำระอย่างแม่นยำ พร้อมสรุปผล</p>
+                </div>
+            </div>
+            
+            <!-- ปุ่มรีเซ็ตข้อมูล -->
+            <button onclick="resetForm()" class="text-sm text-slate-500 hover:text-brand-600 flex items-center gap-1.5 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>ล้างค่าเริ่มต้น</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- กล่องแจ้งเตือนสถานะ (Toast Notification) -->
+        <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
+            <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3">
+                <div id="toastIcon" class="text-emerald-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <span id="toastMessage" class="text-sm font-medium">บันทึกภาพสำเร็จ!</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+            
+            <!-- คอลัมน์ซ้าย: ฟอร์มกรอกข้อมูล (ซ่อนเวลาพิมพ์) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 no-print">
+                <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+                    <h2 class="text-base sm:text-lg font-semibold text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-brand-600 rounded-full"></span>
+                        ระบุข้อมูลสินเชื่อ / สินค้า
+                    </h2>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- 1. ราคารถ/สินค้า -->
+                    <div>
+                        <label for="priceInput" class="block text-sm font-medium text-slate-700 mb-1.5">
+                            ราคารถ / สินค้า (บาท)
+                        </label>
+                        <div class="relative">
+                            <input type="text" id="priceInput" value="850,000" inputmode="decimal"
+                                class="w-full pl-4 pr-12 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold text-lg focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                                placeholder="0">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">บาท</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. เงินดาวน์ (สลับ บาท / % ได้) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="downPaymentInput" class="block text-sm font-medium text-slate-700">
+                                เงินดาวน์
+                            </label>
+                            <!-- ปุ่มสลับหน่วยเงินดาวน์ -->
+                            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                                <button type="button" id="btnDownPercent" onclick="setDownPaymentMode('percent')"
+                                    class="px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all">
+                                    เปอร์เซ็นต์ (%)
+                                </button>
+                                <button type="button" id="btnDownAmount" onclick="setDownPaymentMode('amount')"
+                                    class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all">
+                                    จำนวนเงิน (บาท)
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <input type="text" id="downPaymentInput" value="20" inputmode="decimal"
+                                class="w-full pl-4 pr-14 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold text-lg focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                                placeholder="0">
+                            <span id="downPaymentUnit" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">%</span>
+                        </div>
+                        <!-- แสดงยอดเงินดาวน์ที่แปลงค่าแล้ว -->
+                        <p id="downPaymentSubtext" class="mt-1.5 text-xs text-slate-500 flex justify-between">
+                            <span>คิดเป็นเงินดาวน์:</span>
+                            <span class="font-medium text-slate-700">170,000 บาท</span>
+                        </p>
+                    </div>
+
+                    <!-- 3. อัตราดอกเบี้ยต่อปี (%) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="interestInput" class="block text-sm font-medium text-slate-700">
+                                อัตราดอกเบี้ยต่อปี (Flat Rate)
+                            </label>
+                            <span class="text-xs text-slate-400">ต่อปี</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="interestInput" value="2.75" step="0.05" min="0" max="100" inputmode="decimal"
+                                class="w-full pl-4 pr-14 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold text-lg focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                                placeholder="0.00">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">% / ปี</span>
+                        </div>
+                    </div>
+
+                    <!-- 4. ระยะเวลาผ่อนชำระ (งวด/เดือน หรือ ปี) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="termInput" class="block text-sm font-medium text-slate-700">
+                                ระยะเวลาผ่อนชำระ
+                            </label>
+                            <!-- ปุ่มสลับหน่วยระยะเวลา -->
+                            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                                <button type="button" id="btnTermMonths" onclick="setTermMode('months')"
+                                    class="px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all">
+                                    งวด (เดือน)
+                                </button>
+                                <button type="button" id="btnTermYears" onclick="setTermMode('years')"
+                                    class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all">
+                                    ปี
+                                </button>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="termInput" value="60" min="1" max="360" inputmode="numeric"
+                                class="w-full pl-4 pr-16 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold text-lg focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                                placeholder="60">
+                            <span id="termUnit" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">เดือน</span>
+                        </div>
+                        <!-- ปุ่มลัดเลือกจำนวนงวดยอดนิยม -->
+                        <div class="grid grid-cols-4 gap-2 mt-2.5">
+                            <button type="button" onclick="quickSetTerm(48)" class="py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition-colors">48 งวด (4ปี)</button>
+                            <button type="button" onclick="quickSetTerm(60)" class="py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition-colors">60 งวด (5ปี)</button>
+                            <button type="button" onclick="quickSetTerm(72)" class="py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition-colors">72 งวด (6ปี)</button>
+                            <button type="button" onclick="quickSetTerm(84)" class="py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition-colors">84 งวด (7ปี)</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- คอลัมน์ขวา: ส่วนแสดงผลการคำนวณ + ปุ่ม Print & Save Image -->
+            <section class="lg:col-span-7 space-y-5">
+                
+                <!-- แถบปุ่มเครื่องมือพิเศษ: บันทึกรูปภาพ และ พิมพ์เอกสาร (ซ่อนเวลาสั่งพิมพ์) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 no-print">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500 flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        ส่งออกใบเสนอราคา / ตารางผ่อน
+                    </span>
+                    
+                    <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                        <!-- ปุ่มบันทึกรูปภาพ (Save as Image) -->
+                        <button type="button" id="saveImageBtn" onclick="saveAsImage()"
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium text-sm shadow-sm hover:shadow transition-all cursor-pointer">
+                            <svg id="saveImgIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <svg id="saveImgSpinner" class="animate-spin h-4 w-4 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span id="saveImgText">บันทึกรูปภาพ</span>
+                        </button>
+
+                        <!-- ปุ่มพิมพ์ / ปริ้น (Print) -->
+                        <button type="button" onclick="printSummary()"
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:bg-black text-white font-medium text-sm shadow-sm hover:shadow transition-all cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>พิมพ์เอกสาร</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- พื้นที่เป้าหมายสำหรับบันทึกรูปภาพ (Capture Area) และพิมพ์เอกสาร -->
+                <div id="captureArea" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7 print-full-width">
+                    
+                    <!-- ส่วนหัวของการ์ดสรุปผล (แสดงวันที่คำนวณให้ดูเป็นทางการ) -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                        <div>
+                            <span class="inline-block px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-semibold mb-1">
+                                ใบสรุปประมาณการค่างวด
+                            </span>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900">รายละเอียดการผ่อนชำระ</h3>
+                        </div>
+                        <div class="text-left sm:text-right">
+                            <p class="text-xs text-slate-400">วันที่คำนวณ</p>
+                            <p id="currentDateDisplay" class="text-xs sm:text-sm font-medium text-slate-600">-</p>
+                        </div>
+                    </div>
+
+                    <!-- การ์ดไฮไลท์: ยอดผ่อนชำระต่อเดือน -->
+                    <div class="bg-gradient-to-br from-brand-600 to-brand-800 rounded-2xl p-5 sm:p-6 text-white shadow-md mb-6 relative overflow-hidden">
+                        <!-- ลวดลายตกแต่งพื้นหลัง -->
+                        <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 pointer-events-none"></div>
+                        <div class="absolute -left-6 -bottom-10 w-24 h-24 rounded-full bg-white/5 pointer-events-none"></div>
+                        
+                        <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <p class="text-brand-100 text-sm font-medium mb-1">ยอดผ่อนชำระต่อเดือน (โดยประมาณ)</p>
+                                <div class="flex items-baseline gap-2">
+                                    <span id="monthlyPaymentDisplay" class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">12,891.67</span>
+                                    <span class="text-brand-100 text-base sm:text-lg font-medium">บาท / เดือน</span>
+                                </div>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-xs rounded-xl px-3.5 py-2 text-xs sm:text-sm border border-white/20">
+                                <span class="text-brand-100 block text-xs">ระยะเวลาผ่อน</span>
+                                <span id="summaryTermBadge" class="font-semibold text-white">60 งวด (5 ปี)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ตารางสรุปตัวเลขสำคัญ 4 ช่อง -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                            <p class="text-xs text-slate-500 mb-1">ราคาสินค้า/รถ</p>
+                            <p id="summaryPrice" class="text-sm sm:text-base font-bold text-slate-800">850,000</p>
+                            <span class="text-[11px] text-slate-400">บาท</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                            <p class="text-xs text-slate-500 mb-1">เงินดาวน์ (<span id="summaryDownPercent">20%</span>)</p>
+                            <p id="summaryDownAmount" class="text-sm sm:text-base font-bold text-emerald-600">170,000</p>
+                            <span class="text-[11px] text-slate-400">บาท</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                            <p class="text-xs text-slate-500 mb-1">ยอดจัดไฟแนนซ์</p>
+                            <p id="summaryLoanAmount" class="text-sm sm:text-base font-bold text-brand-700">680,000</p>
+                            <span class="text-[11px] text-slate-400">บาท</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+                            <p class="text-xs text-slate-500 mb-1">ดอกเบี้ย (<span id="summaryInterestRate">2.75%</span>/ปี)</p>
+                            <p id="summaryTotalInterest" class="text-sm sm:text-base font-bold text-amber-600">93,500</p>
+                            <span class="text-[11px] text-slate-400">บาท</span>
+                        </div>
+                    </div>
+
+                    <!-- แถบแสดงยอดชำระรวมทั้งหมด และสัดส่วนเงินต้นต่อดอกเบี้ย -->
+                    <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-200/70 mb-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-sm font-medium text-slate-600">ยอดชำระรวมทั้งหมด (เงินต้น + ดอกเบี้ย)</span>
+                            <span class="text-base sm:text-lg font-bold text-slate-900"><span id="summaryTotalPayable">773,500.00</span> บาท</span>
+                        </div>
+                        
+                        <!-- แถบกราฟสัดส่วน (Progress Bar) -->
+                        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+                            <div id="principalBar" class="bg-brand-600 h-full transition-all duration-300" style="width: 88%"></div>
+                            <div id="interestBar" class="bg-amber-400 h-full transition-all duration-300" style="width: 12%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-500 mt-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-brand-600 inline-block"></span>
+                                <span>เงินต้น (<span id="principalRatioText">87.9%</span>)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                                <span>ดอกเบี้ยรวม (<span id="interestRatioText">12.1%</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ส่วนตารางแสดงรายละเอียดการผ่อนชำระรายงวด (Amortization Schedule) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-sm sm:text-base font-semibold text-slate-800 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-brand-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                ตารางแสดงรายละเอียดการผ่อนชำระรายงวด
+                            </h4>
+                            <span id="scheduleCountBadge" class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">ทั้งหมด 60 งวด</span>
+                        </div>
+
+                        <!-- กล่องตารางแบบย่อ/ขยายได้ -->
+                        <div id="scheduleContainer" class="relative overflow-hidden border border-slate-200 rounded-xl collapsed max-h-72 transition-all duration-300">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse font-body text-xs sm:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                            <th class="py-2.5 px-3 font-semibold text-center w-16">งวดที่</th>
+                                            <th class="py-2.5 px-3 font-semibold text-right">ค่างวด/เดือน</th>
+                                            <th class="py-2.5 px-3 font-semibold text-right">ตัดเงินต้น</th>
+                                            <th class="py-2.5 px-3 font-semibold text-right">ดอกเบี้ย</th>
+                                            <th class="py-2.5 px-3 font-semibold text-right">ยอดคงเหลือ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="scheduleTableBody" class="divide-y divide-slate-100 bg-white">
+                                        <!-- ข้อมูลตารางจะถูกสร้างโดย JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- เงาไล่ระดับด้านล่างเวลาพับตาราง -->
+                            <div id="gradientOverlay" class="absolute bottom-0 left-0 right-0 h-14 bg-gradient-to-t from-white via-white/80 to-transparent pointer-events-none"></div>
+                        </div>
+
+                        <!-- ปุ่มกดดูเพิ่มเติม / ย่อตาราง (ซ่อนเวลาสั่งพิมพ์และเวลากดบันทึกรูปภาพ) -->
+                        <div id="toggleScheduleWrapper" class="mt-3 text-center no-print">
+                            <button type="button" id="toggleScheduleBtn" onclick="toggleSchedule()"
+                                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-4 py-2 rounded-xl transition-colors">
+                                <span id="toggleBtnText">ดูตารางผ่อนชำระทั้งหมด</span>
+                                <svg id="toggleBtnIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- หมายเหตุด้านล่างเอกสาร -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex flex-col sm:flex-row justify-between gap-1">
+                        <span>* การคำนวณนี้เป็นการประมาณการเบื้องต้นแบบอัตราดอกเบี้ยคงที่ (Flat Rate)</span>
+                        <span>สร้างโดยระบบคำนวณค่างวดอัจฉริยะ</span>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer (ซ่อนเวลาพิมพ์) -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-6xl mx-auto px-4 text-center text-xs text-slate-400">
+            เครื่องมือคำนวณค่างวดออนไลน์ รองรับการสั่งพิมพ์และการบันทึกภาพสรุปผลทันที
+        </div>
+    </footer>
+
+    <script>
+        // ตัวแปรเก็บสถานะโหมดการกรอกข้อมูล
+        let downPaymentMode = 'percent'; // 'percent' หรือ 'amount'
+        let termMode = 'months'; // 'months' หรือ 'years'
+        let isScheduleExpanded = false;
+
+        // อ้างอิง Element ต่างๆ
+        const priceInput = document.getElementById('priceInput');
+        const downPaymentInput = document.getElementById('downPaymentInput');
+        const interestInput = document.getElementById('interestInput');
+        const termInput = document.getElementById('termInput');
+
+        // ฟังก์ชันจัดรูปแบบตัวเลขใส่ลูกน้ำ (เช่น 1,000,000)
+        function formatNumber(num, decimals = 0) {
+            if (isNaN(num) || !isFinite(num)) return '0';
+            return num.toLocaleString('th-TH', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // ฟังก์ชันแปลงข้อความที่มีลูกน้ำกลับเป็นตัวเลข
+        function parseFormattedNumber(str) {
+            if (!str) return 0;
+            const cleaned = str.toString().replace(/,/g, '').replace(/[^0-9.]/g, '');
+            const val = parseFloat(cleaned);
+            return isNaN(val) ? 0 : val;
+        }
+
+        // จัดรูปแบบตัวเลขขณะพิมพ์ในช่องราคาและเงินดาวน์
+        function handleCurrencyInput(e) {
+            const input = e.target;
+            // ถ้าเป็นโหมดเปอร์เซ็นต์ ไม่ต้องใส่ลูกน้ำหลักพัน
+            if (input.id === 'downPaymentInput' && downPaymentMode === 'percent') {
+                calculateInstallment();
+                return;
+            }
+            const rawVal = parseFormattedNumber(input.value);
+            if (input.value === '') {
+                calculateInstallment();
+                return;
+            }
+            // ป้องกันการลบจุดทศนิยมระหว่างพิมพ์
+            if (!input.value.endsWith('.')) {
+                input.value = formatNumber(rawVal, 0);
+            }
+            calculateInstallment();
+        }
+
+        // สลับโหมดเงินดาวน์ (% หรือ บาท)
+        function setDownPaymentMode(mode) {
+            if (downPaymentMode === mode) return;
+            const price = parseFormattedNumber(priceInput.value);
+            const currentDownVal = parseFormattedNumber(downPaymentInput.value);
+
+            downPaymentMode = mode;
+            const btnPercent = document.getElementById('btnDownPercent');
+            const btnAmount = document.getElementById('btnDownAmount');
+            const unitLabel = document.getElementById('downPaymentUnit');
+
+            if (mode === 'percent') {
+                btnPercent.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all';
+                btnAmount.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all';
+                unitLabel.textContent = '%';
+                // แปลงจำนวนเงินกลับเป็น %
+                const pct = price > 0 ? ((currentDownVal / price) * 100) : 0;
+                downPaymentInput.value = pct > 0 ? parseFloat(pct.toFixed(2)) : '';
+            } else {
+                btnAmount.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all';
+                btnPercent.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all';
+                unitLabel.textContent = 'บาท';
+                // แปลง % เป็นจำนวนเงิน
+                const amt = (price * currentDownVal) / 100;
+                downPaymentInput.value = amt > 0 ? formatNumber(Math.round(amt), 0) : '';
+            }
+            calculateInstallment();
+        }
+
+        // สลับโหมดระยะเวลา (เดือน หรือ ปี)
+        function setTermMode(mode) {
+            if (termMode === mode) return;
+            const currentVal = parseFloat(termInput.value) || 0;
+            termMode = mode;
+
+            const btnMonths = document.getElementById('btnTermMonths');
+            const btnYears = document.getElementById('btnTermYears');
+            const unitLabel = document.getElementById('termUnit');
+
+            if (mode === 'months') {
+                btnMonths.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all';
+                btnYears.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all';
+                unitLabel.textContent = 'เดือน';
+                termInput.value = Math.round(currentVal * 12) || 60;
+            } else {
+                btnYears.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all';
+                btnMonths.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all';
+                unitLabel.textContent = 'ปี';
+                termInput.value = parseFloat((currentVal / 12).toFixed(1)) || 5;
+            }
+            calculateInstallment();
+        }
+
+        // ปุ่มลัดเลือกงวด (48, 60, 72, 84 เดือน)
+        function quickSetTerm(months) {
+            if (termMode === 'years') {
+                termInput.value = months / 12;
+            } else {
+                termInput.value = months;
+            }
+            calculateInstallment();
+        }
+
+        // ฟังก์ชันหลักในการคำนวณค่างวดและสร้างตาราง
+        function calculateInstallment() {
+            const price = parseFormattedNumber(priceInput.value);
+            const rawDown = parseFormattedNumber(downPaymentInput.value);
+            const interestRate = parseFloat(interestInput.value) || 0;
+            const rawTerm = parseFloat(termInput.value) || 0;
+
+            // คำนวณเงินดาวน์และเปอร์เซ็นต์เงินดาวน์
+            let downAmount = 0;
+            let downPercent = 0;
+
+            if (downPaymentMode === 'percent') {
+                downPercent = Math.min(rawDown, 100);
+                downAmount = (price * downPercent) / 100;
+                document.getElementById('downPaymentSubtext').innerHTML = `
+                    <span>คิดเป็นเงินดาวน์:</span>
+                    <span class="font-medium text-slate-700">${formatNumber(downAmount, 0)} บาท</span>
+                `;
+            } else {
+                downAmount = Math.min(rawDown, price);
+                downPercent = price > 0 ? (downAmount / price) * 100 : 0;
+                document.getElementById('downPaymentSubtext').innerHTML = `
+                    <span>คิดเป็นสัดส่วน:</span>
+                    <span class="font-medium text-slate-700">${downPercent.toFixed(1)}% ของราคา</span>
+                `;
+            }
+
+            // คำนวณจำนวนงวดทั้งหมด (เดือน)
+            const totalMonths = termMode === 'years' ? Math.round(rawTerm * 12) : Math.round(rawTerm);
+            const totalYears = totalMonths / 12;
+
+            // ยอดจัดไฟแนนซ์ (เงินต้น)
+            const loanAmount = Math.max(price - downAmount, 0);
+
+            // คำนวณดอกเบี้ยรวมทั้งหมด (แบบ Flat Rate: เงินต้น * ดอกเบี้ยต่อปี * จำนวนปี)
+            const totalInterest = loanAmount * (interestRate / 100) * totalYears;
+
+            // ยอดชำระรวมทั้งหมด
+            const totalPayable = loanAmount + totalInterest;
+
+            // ยอดผ่อนชำระต่อเดือน
+            const monthlyPayment = totalMonths > 0 ? (totalPayable / totalMonths) : 0;
+
+            // อัปเดตการแสดงผลตัวเลขบนหน้าจอ
+            document.getElementById('monthlyPaymentDisplay').textContent = formatNumber(monthlyPayment, 2);
+            
+            const yearText = Number.isInteger(totalYears) ? `${totalYears} ปี` : `${totalYears.toFixed(1)} ปี`;
+            document.getElementById('summaryTermBadge').textContent = `${totalMonths} งวด (${yearText})`;
+            document.getElementById('scheduleCountBadge').textContent = `ทั้งหมด ${totalMonths} งวด`;
+
+            document.getElementById('summaryPrice').textContent = formatNumber(price, 0);
+            document.getElementById('summaryDownPercent').textContent = `${downPercent.toFixed(0)}%`;
+            document.getElementById('summaryDownAmount').textContent = formatNumber(downAmount, 0);
+            document.getElementById('summaryLoanAmount').textContent = formatNumber(loanAmount, 0);
+            document.getElementById('summaryInterestRate').textContent = `${interestRate}%`;
+            document.getElementById('summaryTotalInterest').textContent = formatNumber(totalInterest, 0);
+            document.getElementById('summaryTotalPayable').textContent = formatNumber(totalPayable, 2);
+
+            // อัปเดตแถบสัดส่วนเงินต้น vs ดอกเบี้ย
+            const principalRatio = totalPayable > 0 ? (loanAmount / totalPayable) * 100 : 100;
+            const interestRatio = totalPayable > 0 ? (totalInterest / totalPayable) * 100 : 0;
+            
+            document.getElementById('principalBar').style.width = `${principalRatio}%`;
+            document.getElementById('interestBar').style.width = `${interestRatio}%`;
+            document.getElementById('principalRatioText').textContent = `${principalRatio.toFixed(1)}%`;
+            document.getElementById('interestRatioText').textContent = `${interestRatio.toFixed(1)}%`;
+
+            // สร้างตารางผ่อนชำระรายงวด
+            generateScheduleTable(totalMonths, monthlyPayment, loanAmount, totalInterest, totalPayable);
+        }
+
+        // สร้างแถวข้อมูลในตารางแสดงรายละเอียดรายงวด
+        function generateScheduleTable(totalMonths, monthlyPayment, loanAmount, totalInterest, totalPayable) {
+            const tbody = document.getElementById('scheduleTableBody');
+            tbody.innerHTML = '';
+
+            if (totalMonths <= 0 || totalPayable <= 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">กรุณาระบุข้อมูลเพื่อแสดงตารางผ่อนชำระ</td></tr>`;
+                return;
+            }
+
+            const monthlyPrincipal = loanAmount / totalMonths;
+            const monthlyInterest = totalInterest / totalMonths;
+            let remainingBalance = totalPayable;
+
+            // จำกัดการสร้าง DOM สูงสุด 360 งวดเพื่อประสิทธิภาพที่ลื่นไหล
+            const maxRows = Math.min(totalMonths, 360);
+            let rowsHTML = '';
+
+            for (let i = 1; i <= maxRows; i++) {
+                remainingBalance = Math.max(remainingBalance - monthlyPayment, 0);
+                // ปรับเศษทศนิยมงวดสุดท้ายให้เป็น 0.00 พอดี
+                if (i === maxRows) remainingBalance = 0;
+
+                rowsHTML += `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2 px-3 text-center font-medium text-slate-700">${i}</td>
+                        <td class="py-2 px-3 text-right font-semibold text-slate-900">${formatNumber(monthlyPayment, 2)}</td>
+                        <td class="py-2 px-3 text-right text-brand-700">${formatNumber(monthlyPrincipal, 2)}</td>
+                        <td class="py-2 px-3 text-right text-amber-600">${formatNumber(monthlyInterest, 2)}</td>
+                        <td class="py-2 px-3 text-right text-slate-500">${formatNumber(remainingBalance, 2)}</td>
+                    </tr>
+                `;
+            }
+            tbody.innerHTML = rowsHTML;
+        }
+
+        // พับหรือขยายตารางผ่อนชำระ
+        function toggleSchedule() {
+            const container = document.getElementById('scheduleContainer');
+            const overlay = document.getElementById('gradientOverlay');
+            const btnText = document.getElementById('toggleBtnText');
+            const btnIcon = document.getElementById('toggleBtnIcon');
+
+            isScheduleExpanded = !isScheduleExpanded;
+
+            if (isScheduleExpanded) {
+                container.classList.remove('collapsed', 'max-h-72');
+                overlay.classList.add('hidden');
+                btnText.textContent = 'ย่อตารางผ่อนชำระ';
+                btnIcon.classList.add('rotate-180');
+            } else {
+                container.classList.add('collapsed', 'max-h-72');
+                overlay.classList.remove('hidden');
+                btnText.textContent = 'ดูตารางผ่อนชำระทั้งหมด';
+                btnIcon.classList.remove('rotate-180');
+            }
+        }
+
+        // แสดงข้อความแจ้งเตือน (Toast)
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            if (isError) {
+                toastIcon.className = 'text-rose-400';
+                toastIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>`;
+            } else {
+                toastIcon.className = 'text-emerald-400';
+                toastIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>`;
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // ฟังก์ชันบันทึกรูปภาพ (Save as Image) ด้วย html2canvas
+        async function saveAsImage() {
+            const captureElement = document.getElementById('captureArea');
+            const btn = document.getElementById('saveImageBtn');
+            const icon = document.getElementById('saveImgIcon');
+            const spinner = document.getElementById('saveImgSpinner');
+            const btnText = document.getElementById('saveImgText');
+            const toggleWrapper = document.getElementById('toggleScheduleWrapper');
+
+            // เปลี่ยนสถานะปุ่มเป็นกำลังโหลด
+            btn.disabled = true;
+            btn.classList.add('opacity-80', 'cursor-wait');
+            icon.classList.add('hidden');
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'กำลังสร้างรูปภาพ...';
+
+            // ซ่อนปุ่มกดดูเพิ่มเติมชั่วคราวเพื่อให้ภาพสรุปผลสวยงามสะอาดตา
+            toggleWrapper.classList.add('hidden');
+
+            try {
+                // หน่วงเวลาเล็กน้อยให้ UI อัปเดตสถานะก่อนจับภาพ
+                await new Promise(resolve => setTimeout(resolve, 150));
+
+                const canvas = await html2canvas(captureElement, {
+                    scale: 2, // ความละเอียดสูง (Retina quality)
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+
+                // แปลง Canvas เป็นไฟล์ PNG และสั่งดาวน์โหลดอัตโนมัติ
+                const imageData = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                const dateStr = new Date().toISOString().slice(0, 10);
+                link.download = `สรุปค่างวด_${dateStr}.png`;
+                link.href = imageData;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('บันทึกรูปภาพสรุปผลลงเครื่องเรียบร้อยแล้ว!');
+            } catch (error) {
+                console.error('เกิดข้อผิดพลาดในการสร้างรูปภาพ:', error);
+                showToast('ไม่สามารถบันทึกรูปภาพได้ กรุณาลองใหม่อีกครั้ง', true);
+            } finally {
+                // คืนค่าสถานะปุ่มและแสดงปุ่มดูเพิ่มเติมกลับมา
+                toggleWrapper.classList.remove('hidden');
+                btn.disabled = false;
+                btn.classList.remove('opacity-80', 'cursor-wait');
+                icon.classList.remove('hidden');
+                spinner.classList.add('hidden');
+                btnText.textContent = 'บันทึกรูปภาพ';
+            }
+        }
+
+        // ฟังก์ชันพิมพ์เอกสาร (Print)
+        function printSummary() {
+            window.print();
+        }
+
+        // รีเซ็ตค่าเริ่มต้น
+        function resetForm() {
+            downPaymentMode = 'percent';
+            termMode = 'months';
+            
+            document.getElementById('btnDownPercent').className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all';
+            document.getElementById('btnDownAmount').className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all';
+            document.getElementById('downPaymentUnit').textContent = '%';
+
+            document.getElementById('btnTermMonths').className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-brand-600 shadow-sm transition-all';
+            document.getElementById('btnTermYears').className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-all';
+            document.getElementById('termUnit').textContent = 'เดือน';
+
+            priceInput.value = '850,000';
+            downPaymentInput.value = '20';
+            interestInput.value = '2.75';
+            termInput.value = '60';
+
+            calculateInstallment();
+            showToast('รีเซ็ตข้อมูลเป็นค่าเริ่มต้นแล้ว');
+        }
+
+        // ตั้งค่าเริ่มต้นเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        window.addEventListener('DOMContentLoaded', () => {
+            // แสดงวันที่ปัจจุบันภาษาไทย
+            const now = new Date();
+            const thaiDate = now.toLocaleDateString('th-TH', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('currentDateDisplay').textContent = thaiDate;
+
+            // ผูก Event Listener สำหรับการคำนวณแบบ Real-time
+            priceInput.addEventListener('input', handleCurrencyInput);
+            downPaymentInput.addEventListener('input', handleCurrencyInput);
+            interestInput.addEventListener('input', calculateInstallment);
+            termInput.addEventListener('input', calculateInstallment);
+
+            // คำนวณครั้งแรกทันที
+            calculateInstallment();
+        });
+    </script>
+</body>
+</html>
