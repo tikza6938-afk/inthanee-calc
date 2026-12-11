@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คำนวณค่างวด SINTHANEE</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Sarabun', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #111827;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 440px;
+    }
+    .control-panel {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    /* แถบสลับหมวดหมู่หลัก: เครื่องใช้ไฟฟ้า | รถจักรยานยนต์ */
+    .category-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #0f172a;
+      padding: 5px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      border: 1px solid #334155;
+    }
+    .category-switcher button {
+      border: none;
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .category-switcher button.active {
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .price-box {
+      background: #0f172a;
+      border: 1.5px solid #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .price-box label {
+      display: block;
+      font-size: 0.8rem;
+      color: #38bdf8;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .price-box input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+    .price-box input:focus {
+      outline: none;
+      border-color: #ef4444;
+    }
+    .input-box label {
+      display: block;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-bottom: 3px;
+    }
+    .input-box input,
+    .input-box select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .input-box input:focus,
+    .input-box select:focus {
+      outline: none;
+      border-color: #ef4444;
+    }
+
+    /* กล่องเลือกแบบรถทีละขั้น (3 ขั้นตอน) */
+    .step-spec-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .step-spec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .step-spec-header span {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .step-reset-btn {
+      border: none;
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .step-reset-btn:active {
+      background: #dc2626;
+      color: #fff;
+    }
+    .step-group {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #1e293b;
+    }
+    .step-group:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .step-label {
+      font-size: 0.72rem;
+      color: #38bdf8;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .step-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .step-pill {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .step-pill.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.4);
+    }
+
+    .sc-preview {
+      font-size: 0.75rem;
+      color: #38bdf8;
+      font-weight: 700;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .discount-summary {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .discount-summary strong {
+      color: #4ade80;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      background: #0f172a;
+      padding: 4px;
+      border-radius: 10px;
+      margin-top: 4px;
+    }
+    .mode-tabs button {
+      border: none;
+      padding: 8px 4px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .mode-tabs button.active {
+      background: #dc2626;
+      color: #fff;
+    }
+    .mode-tabs.is-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .action-buttons-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .print-action-btn {
+      width: 100%;
+      padding: 10px 10px;
+      border: none;
+      border-radius: 9px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+    }
+    .print-action-btn:active {
+      background: #0369a1;
+    }
+    .print-action-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+    .cards-capture-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .promo-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 100%);
+      border: 2px solid #9ca3af;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .left-info {
+      flex: 1.1;
+      min-width: 0;
+    }
+    .product-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #111827;
+      margin: 0 0 6px;
+      line-height: 1.25;
+      min-height: 1.3em;
+      word-break: break-word;
+    }
+    .moto-variant-text {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 5px;
+      padding: 3px 6px;
+      margin: -2px 0 6px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .service-select-wrap {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      border-radius: 6px;
+      border: 1.5px solid #dc2626;
+      background: #fef2f2;
+      margin-bottom: 6px;
+      overflow: hidden;
+      transition: all 0.15s ease;
+    }
+    .service-select-display {
+      height: 100%;
+      padding: 4px 20px 4px 7px;
+      color: #991b1b;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .service-select-arrow {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #991b1b;
+      font-size: 0.68rem;
+      font-weight: 900;
+      pointer-events: none;
+    }
+    .service-select-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* โหมดจัดเรียงเมื่อเลือก "สินค้าทำบริการเสริมไม่ได้" */
+    .promo-card.no-service-layout .service-select-wrap {
+      height: 28px;
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      margin-bottom: 6px;
+    }
+    .promo-card.no-service-layout .service-select-display {
+      color: #64748b;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .promo-card.no-service-layout .service-select-arrow {
+      color: #64748b;
+      font-size: 0.62rem;
+    }
+
+    /* ซ่อนแถบเลือกบริการเสริมตอนบันทึกภาพและสั่งพิมพ์ หากเลือกสินค้าทำบริการเสริมไม่ได้ */
+    .capturing .promo-card.no-service-layout .service-select-wrap {
+      display: none !important;
+    }
+
+    .service-badge {
+      width: 100%;
+      height: 44px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #15803d;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      padding: 4px 7px;
+      margin-bottom: 6px;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .service-badge.red-badge {
+      color: #991b1b;
+      background: #fef2f2;
+      border: 1.5px solid #dc2626;
+    }
+    .regular-price-line {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #1f2937;
+      background: #e5e7eb;
+      border-radius: 6px;
+      padding: 4px 7px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .regular-price-line .reg-val {
+      color: #111827;
+    }
+    .discount-lines {
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #15803d;
+      background: #dcfce7;
+      border-radius: 6px;
+      padding: 5px 7px;
+      line-height: 1.4;
+    }
+    .discount-lines div {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .price-label {
+      font-size: 0.78rem;
+      color: #374151;
+      font-weight: 600;
+    }
+    .main-price {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #dc2626;
+      line-height: 1.05;
+      letter-spacing: -0.5px;
+    }
+    .main-price span {
+      font-size: 1.2rem;
+    }
+    .sc-note {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #b91c1c;
+      background: #fee2e2;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* แถบสรุปยอดจ่ายจริงด้านล่างการ์ดรถจักรยานยนต์ (เน้นให้โดดเด่นสำคัญ) */
+    .moto-total-bar {
+      margin-top: 10px;
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.14);
+    }
+    .moto-total-label {
+      padding: 7px 9px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #7f1d1d;
+      background: #fef2f2;
+      display: flex;
+      align-items: center;
+      line-height: 1.25;
+      border-right: 2px solid #dc2626;
+    }
+    .moto-total-val {
+      padding: 6px 8px;
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: #dc2626;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 3px;
+      background: #fff;
+      letter-spacing: -0.3px;
+    }
+    .moto-total-val .unit {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    /* ช่องกรอกงวดระบุเองในตาราง (รองรับมือถือ + ปุ่มตกลง) */
+    .custom-month-inline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .custom-month-input {
+      width: 46px;
+      padding: 2px 2px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-align: center;
+      border: 1.5px solid #dc2626;
+      border-radius: 4px;
+      background: #fef2f2;
+      color: #111827;
+    }
+    .custom-month-input:focus {
+      outline: none;
+      background: #fff;
+    }
+    .custom-month-ok {
+      border: none;
+      background: #16a34a;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .custom-month-ok:active {
+      background: #15803d;
+    }
+    .custom-month-warn {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #dc2626;
+      line-height: 1.1;
+      margin-top: 2px;
+      white-space: normal;
+    }
+
+    .right-table {
+      flex: 1.1;
+      min-width: 0;
+      border: 1.5px solid #4b5563;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .brand-header {
+      background: #fff;
+      padding: 4px 6px;
+      text-align: center;
+      border-bottom: 1px solid #d1d5db;
+      font-weight: 900;
+      font-style: italic;
+      color: #dc2626;
+      font-size: 0.92rem;
+      letter-spacing: 0.8px;
+    }
+    .down-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: #f9fafb;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .down-row .val {
+      color: #dc2626;
+      font-size: 1.05rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    th {
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 4px 2px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 3px 3px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border-top: 1px solid #d1d5db;
+      color: #111827;
+      white-space: nowrap;
+    }
+    tr:nth-child(even) td {
+      background: #f3f4f6;
+    }
+    .month-cell-inline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .month-select {
+      padding: 2px 3px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #fff;
+      color: #111827;
+      cursor: pointer;
+    }
+    .month-select:focus {
+      outline: none;
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+    .card-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .copy-btn {
+      background: #1f2937;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .copy-btn:active { background: #dc2626; }
+
+    /* ซ่อนส่วนที่ไม่ต้องการเมื่อกำลังบันทึกภาพ */
+    .capturing .card-footer,
+    .capturing .service-select-arrow,
+    .capturing .custom-month-warn,
+    .capturing .custom-month-ok {
+      display: none !important;
+    }
+    .capturing .promo-card {
+      box-shadow: none !important;
+    }
+    .capturing .custom-month-input {
+      border: none !important;
+      background: transparent !important;
+      padding: 0 !important;
+      width: auto !important;
+    }
+
+    /* ตั้งค่าสำหรับพิมพ์ A4 แนวนอน วางชิดซ้ายขนาดเกือบครึ่งแผ่น */
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      .control-panel,
+      .card-footer,
+      .service-select-arrow,
+      .custom-month-warn,
+      .custom-month-ok {
+        display: none !important;
+      }
+      .container {
+        width: 128mm !important;
+        max-width: 128mm !important;
+        margin: 0 !important;
+      }
+      .cards-capture-wrap {
+        gap: 0 !important;
+        margin-bottom: 0 !important;
+      }
+      .promo-card {
+        box-shadow: none !important;
+        border: 2px solid #4b5563 !important;
+        border-radius: 10px !important;
+        padding: 8px 10px !important;
+        margin-bottom: 6mm !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .promo-card:last-child {
+        margin-bottom: 0 !important;
+      }
+      body.no-service-mode #card-with-sc {
+        display: none !important;
+      }
+      body.no-service-mode #card-no-sc {
+        margin-bottom: 0 !important;
+      }
+      .promo-card.no-service-layout .service-select-wrap {
+        display: none !important;
+      }
+      .product-name {
+        font-size: 0.98rem !important;
+        margin-bottom: 4px !important;
+      }
+      .moto-variant-text {
+        font-size: 0.72rem !important;
+        padding: 2px 5px !important;
+        margin-bottom: 4px !important;
+      }
+      .service-select-wrap,
+      .service-badge {
+        height: 38px !important;
+        margin-bottom: 4px !important;
+        font-size: 0.74rem !important;
+      }
+      .service-select-display {
+        padding-right: 7px !important;
+        font-size: 0.74rem !important;
+      }
+      .regular-price-line {
+        padding: 3px 6px !important;
+        margin-bottom: 4px !important;
+        font-size: 0.78rem !important;
+      }
+      .discount-lines {
+        padding: 4px 6px !important;
+        margin-bottom: 5px !important;
+        font-size: 0.74rem !important;
+      }
+      .main-price,
+      #price-1,
+      #price-2,
+      #moto-price-1,
+      #moto-price-2 {
+        font-size: 1.75rem !important;
+      }
+      .sc-note {
+        margin-top: 4px !important;
+        font-size: 0.74rem !important;
+      }
+      .brand-header {
+        padding: 3px 4px !important;
+        font-size: 0.86rem !important;
+      }
+      .down-row {
+        padding: 3px 6px !important;
+        font-size: 0.88rem !important;
+      }
+      th {
+        padding: 3px 2px !important;
+        font-size: 0.68rem !important;
+      }
+      td {
+        padding: 2px 3px !important;
+        font-size: 0.82rem !important;
+      }
+      .month-select,
+      .custom-month-input {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        font-size: 0.82rem !important;
+      }
+      .moto-total-bar {
+        margin-top: 6px !important;
+        box-shadow: none !important;
+      }
+      .moto-total-label {
+        padding: 5px 7px !important;
+        font-size: 0.8rem !important;
+      }
+      .moto-total-val {
+        padding: 4px 6px !important;
+        font-size: 1.15rem !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="control-panel">
+      <!-- แถบเลือกหมวดหมู่หลัก: เครื่องใช้ไฟฟ้า (ซ้าย - ค่าเริ่มต้น) | รถจักรยานยนต์ (ขวา) -->
+      <div class="category-switcher">
+        <button type="button" id="cat-appliance" class="active" onclick="switchCategory('appliance')">🔌 เครื่องใช้ไฟฟ้า</button>
+        <button type="button" id="cat-motorcycle" onclick="switchCategory('motorcycle')">🏍️ รถจักรยานยนต์</button>
+      </div>
+
+      <!-- ==================== แผงควบคุม: เครื่องใช้ไฟฟ้า ==================== -->
+      <div id="appliance-controls">
+        <div class="input-box" style="margin-bottom:8px;">
+          <label>ชื่อรุ่นสินค้า</label>
+          <input type="text" id="modelName" value="" placeholder="พิมพ์ชื่อรุ่นสินค้า..." oninput="render()" />
+        </div>
+
+        <div class="price-box">
+          <label>ราคาปกติ (บาท)</label>
+          <input type="number" id="basePrice" value="" placeholder="กรอกราคาสินค้า..." inputmode="numeric" oninput="render()" />
+        </div>
+
+        <div class="grid-2">
+          <div class="input-box">
+            <label>ส่วนลดต่อแลก (บาท)</label>
+            <input type="number" id="tradeInDiscount" value="" placeholder="0" inputmode="numeric" oninput="render()" />
+          </div>
+          <div class="input-box">
+            <label>ส่วนลดโปรโมชั่น (บาท)</label>
+            <input type="number" id="promoDiscount" value="" placeholder="0" inputmode="numeric" oninput="render()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="input-box">
+            <label>บริการเสริม SC (%)</label>
+            <input type="number" id="scPercent" value="7" step="0.5" inputmode="decimal" oninput="render()" />
+            <div class="sc-preview" id="sc-calc-preview">= 0 บาท (ฐาน 0)</div>
+          </div>
+          <div class="input-box">
+            <label>ดอกเบี้ยต่อเดือน (%)</label>
+            <input type="number" id="interestRate" value="2.0" step="0.1" inputmode="decimal" oninput="render()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="input-box">
+            <label>เงินดาวน์ (%)</label>
+            <input type="number" id="downPercent" value="15" step="1" inputmode="decimal" oninput="render()" />
+          </div>
+          <div class="discount-summary" style="margin-bottom:0; flex-direction:column; align-items:flex-start; justify-content:center;">
+            <span>ส่วนลดรวม: <strong id="total-discount-preview">0 บาท</strong></span>
+            <span>สุทธิ (หักส่วนลด): <strong id="net-price-preview">0 บาท</strong></span>
+          </div>
+        </div>
+
+        <div class="mode-tabs" id="modeTabsWrap" style="margin-top:8px;">
+          <button type="button" id="tab-all" class="active" onclick="setMode('all')">แสดง 2 แบบ</button>
+          <button type="button" id="tab-no-sc" onclick="setMode('no-sc')">ไม่มีบริการเสริม</button>
+          <button type="button" id="tab-with-sc" onclick="setMode('with-sc')">รวมบริการเสริม</button>
+        </div>
+
+        <div class="action-buttons-row">
+          <button type="button" id="printCardsBtn" class="print-action-btn" onclick="printCards()">🖨️ พิมพ์ 2 ตาราง (แนวนอนครึ่ง A4)</button>
+          <button type="button" id="saveCardsImageBtn" class="print-action-btn" onclick="saveCardsAsImage()">📷 บันทึกภาพ</button>
+        </div>
+      </div>
+
+      <!-- ==================== แผงควบคุม: รถจักรยานยนต์ ==================== -->
+      <div id="motorcycle-controls" style="display:none;">
+        <div class="input-box" style="margin-bottom:8px;">
+          <label>ชื่อรุ่นรถจักรยานยนต์</label>
+          <input type="text" id="motoModelName" value="" placeholder="พิมพ์ชื่อรุ่นรถ เช่น FINN..." oninput="renderMoto()" />
+        </div>
+
+        <!-- เลือกแบบรถทีละขั้น (3 ขั้นตอน) -->
+        <div class="step-spec-box">
+          <div class="step-spec-header">
+            <span>เลือกแบบรถ (ทีละขั้น)</span>
+            <button type="button" id="resetMotoStepsBtn" class="step-reset-btn" style="display:none;" onclick="resetMotoSteps()">ล้างค่าแบบรถ</button>
+          </div>
+
+          <!-- ขั้นที่ 1: ระบบสตาร์ท -->
+          <div class="step-group">
+            <div class="step-label">1. ระบบสตาร์ท</div>
+            <div class="step-pills" id="step-starter-pills">
+              <button type="button" class="step-pill" onclick="selectMotoStep('starter', 'สตาร์ทมือ')">สตาร์ทมือ</button>
+              <button type="button" class="step-pill" onclick="selectMotoStep('starter', 'สตาร์ทเท้า')">สตาร์ทเท้า</button>
+            </div>
+          </div>
+
+          <!-- ขั้นที่ 2: ชนิดล้อ (แสดงเมื่อเลือกขั้นที่ 1 แล้ว) -->
+          <div class="step-group" id="step-wheel-group" style="display:none;">
+            <div class="step-label">2. ชนิดล้อ</div>
+            <div class="step-pills" id="step-wheel-pills">
+              <button type="button" class="step-pill" onclick="selectMotoStep('wheel', 'ล้อแม็ก')">ล้อแม็ก</button>
+              <button type="button" class="step-pill" onclick="selectMotoStep('wheel', 'ล้อซี่')">ล้อซี่</button>
+            </div>
+          </div>
+
+          <!-- ขั้นที่ 3: ระบบเบรค (แสดงเมื่อเลือกขั้นที่ 2 แล้ว) -->
+          <div class="step-group" id="step-brake-group" style="display:none;">
+            <div class="step-label">3. ระบบเบรค</div>
+            <div class="step-pills" id="step-brake-pills">
+              <button type="button" class="step-pill" onclick="selectMotoStep('brake', 'ดิสเบรค ABS')">ดิสเบรค ABS</button>
+              <button type="button" class="step-pill" onclick="selectMotoStep('brake', 'ดิสเบรคคอมบายเบรค')">ดิสเบรคคอมบายเบรค</button>
+              <button type="button" class="step-pill" onclick="selectMotoStep('brake', 'ดิสเบรคธรรมดา')">ดิสเบรคธรรมดา</button>
+              <button type="button" class="step-pill" onclick="selectMotoStep('brake', 'ดิสเบรคหน้า')">ดิสเบรคหน้า</button>
+              <button type="button" class="step-pill" onclick="selectMotoStep('brake', 'ดรัมเบรค')">ดรัมเบรค</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="price-box" style="margin-bottom:0;">
+            <label>ราคาเงินสด (บาท)</label>
+            <input type="number" id="motoCashPrice" value="" placeholder="ไม่กรอกไม่แสดง..." inputmode="numeric" oninput="renderMoto()" />
+          </div>
+          <div class="price-box" style="margin-bottom:0;">
+            <label>ราคาเงินผ่อน (บาท)</label>
+            <input type="number" id="motoInstallmentPrice" value="" placeholder="กรอกราคาผ่อน..." inputmode="numeric" oninput="renderMoto()" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="input-box">
+            <label>เงินดาวน์ (บาท)</label>
+            <input type="number" id="motoDownAmount" value="" placeholder="กรอกจำนวนเงิน..." inputmode="numeric" oninput="renderMoto()" />
+          </div>
+          <div class="input-box">
+            <label>ประกันรถหาย (เลือกแผน)</label>
+            <select id="motoInsuranceSelect" onchange="renderMoto()">
+              <optgroup label="1. ราคารถไม่เกิน 90,000 บาท">
+                <option value="u90_1">ไม่เกิน 90,000 - 1 ปี (2,000 บ.)</option>
+                <option value="u90_2">ไม่เกิน 90,000 - 2 ปี (2,800 บ.)</option>
+                <option value="u90_3" selected>ไม่เกิน 90,000 - 3 ปี (3,500 บ.)</option>
+              </optgroup>
+              <optgroup label="2. ราคารถตั้งแต่ 90,001 บาทขึ้นไป">
+                <option value="o90_1">90,001 ขึ้นไป - 1 ปี (3,600 บ.)</option>
+                <option value="o90_2">90,001 ขึ้นไป - 2 ปี (4,800 บ.)</option>
+                <option value="o90_3">90,001 ขึ้นไป - 3 ปี (5,500 บ.)</option>
+              </optgroup>
+              <optgroup label="3. รถเก่า / มือสอง">
+                <option value="used_1">รถเก่า/มือสอง - 1 ปี (1,500 บ.)</option>
+                <option value="used_2">รถเก่า/มือสอง - 2 ปี (1,800 บ.)</option>
+              </optgroup>
+              <optgroup label="อื่นๆ">
+                <option value="none">ไม่ทำประกันรถหาย (0 บ.)</option>
+              </optgroup>
+            </select>
+            <div class="sc-preview" id="moto-ins-preview">ป.รถหาย 3 ปี = 3,500 บาท</div>
+          </div>
+        </div>
+
+        <div class="discount-summary" style="margin-top:6px; margin-bottom:8px; font-size:0.74rem; line-height:1.4; flex-direction:column; align-items:flex-start;">
+          <span>อัตราดอกเบี้ยฟิกตามงวด: <strong>12-35 งวด = 1.07% | 36-47 งวด = 1.09% | 48 งวด = 1.12%</strong></span>
+        </div>
+
+        <div class="mode-tabs" id="motoModeTabs" style="margin-top:4px;">
+          <button type="button" id="moto-tab-all" class="active" onclick="setMotoMode('all')">แสดง 2 แบบ</button>
+          <button type="button" id="moto-tab-cash" onclick="setMotoMode('cash')">ป.รถหายจ่ายสด</button>
+          <button type="button" id="moto-tab-deduct" onclick="setMotoMode('deduct')">หักจากเงินดาวน์</button>
+        </div>
+
+        <div class="action-buttons-row">
+          <button type="button" id="printMotoBtn" class="print-action-btn" onclick="printCards()">🖨️ พิมพ์ 2 ตาราง (แนวนอนครึ่ง A4)</button>
+          <button type="button" id="saveMotoImageBtn" class="print-action-btn" onclick="saveCardsAsImage()">📷 บันทึกภาพ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== พื้นที่แสดงผลการ์ด: เครื่องใช้ไฟฟ้า ==================== -->
+    <div class="cards-capture-wrap" id="cardsCaptureArea">
+      <!-- แบบที่ 1: ไม่มีบริการเสริม -->
+      <div class="promo-card" id="card-no-sc">
+        <div class="card-top">
+          <div class="left-info">
+            <div class="product-name" id="name-1"></div>
+            <div class="service-select-wrap" id="service-no-sc-wrap">
+              <div class="service-select-display" id="service-no-sc-display">
+                <span>ไม่มีบริการเสริม</span>
+                <span>จอแตก,ตกน้ำ</span>
+              </div>
+              <span class="service-select-arrow">▼</span>
+              <select id="servicePlanSelect" class="service-select-overlay" onchange="updateServicePlan(this.value)">
+                <option value="screen">ไม่มีบริการเสริมจอแตก,ตกน้ำ</option>
+                <option value="board">ไม่มีบริการเสริมแผงวงจร,ฟ้าผ่า,สัตว์แมลง</option>
+                <option value="none">สินค้าทำบริการเสริมไม่ได้</option>
+              </select>
+            </div>
+            <div class="regular-price-line">
+              <span>ราคาปกติ</span>
+              <span class="reg-val" id="reg-price-1">0</span>
+            </div>
+            <div class="discount-lines" id="disc-box-1">
+              <div id="disc-row-trade-1"><span>ส่วนลดต่อแลก</span><span id="disc-trade-1">-0</span></div>
+              <div id="disc-row-promo-1"><span>ส่วนลดโปรโมชั่น</span><span id="disc-promo-1">-0</span></div>
+            </div>
+            <div class="price-bottom-group">
+              <div class="price-label">ราคาสุทธิ (หักส่วนลด)</div>
+              <div class="main-price"><span id="price-1" style="font-size:2rem;">0</span> <span>.-</span></div>
+            </div>
+          </div>
+
+          <div class="right-table">
+            <div class="brand-header">SINTHANEE</div>
+            <div class="down-row">
+              <span>ดาวน์</span>
+              <span class="val" id="down-1">0</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>จำนวนเดือน</th>
+                  <th>ผ่อน/เดือน</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-1"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button class="copy-btn" onclick="copyCard(false)">คัดลอกตาราง</button>
+        </div>
+      </div>
+
+      <!-- แบบที่ 2: รวมบริการเสริม -->
+      <div class="promo-card" id="card-with-sc">
+        <div class="card-top">
+          <div class="left-info">
+            <div class="product-name" id="name-2"></div>
+            <div class="service-badge" id="service-with-sc-label">
+              <span>มีบริการเสริม</span>
+              <span>จอแตก,ตกน้ำ</span>
+            </div>
+            <div class="regular-price-line">
+              <span>ราคาปกติ</span>
+              <span class="reg-val" id="reg-price-2">0</span>
+            </div>
+            <div class="discount-lines" id="disc-box-2">
+              <div id="disc-row-trade-2"><span>ส่วนลดต่อแลก</span><span id="disc-trade-2">-0</span></div>
+              <div id="disc-row-promo-2"><span>ส่วนลดโปรโมชั่น</span><span id="disc-promo-2">-0</span></div>
+            </div>
+            <div class="price-bottom-group">
+              <div class="price-label">ราคารวมบริการเสริม</div>
+              <div class="main-price"><span id="price-2" style="font-size:2rem;">0</span> <span>.-</span></div>
+              <div class="sc-note" id="sc-label">บริการเสริม 0</div>
+            </div>
+          </div>
+
+          <div class="right-table">
+            <div class="brand-header">SINTHANEE</div>
+            <div class="down-row">
+              <span>ดาวน์</span>
+              <span class="val" id="down-2">0</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>จำนวนเดือน</th>
+                  <th>ผ่อน/เดือน</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-2"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button class="copy-btn" onclick="copyCard(true)">คัดลอกตาราง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== พื้นที่แสดงผลการ์ด: รถจักรยานยนต์ ==================== -->
+    <div class="cards-capture-wrap" id="motoCaptureArea" style="display:none;">
+      <!-- แบบที่ 1: ป.รถหาย จ่ายสด (รวมกับเงินดาวน์) -->
+      <div class="promo-card" id="moto-card-cash">
+        <div class="card-top">
+          <div class="left-info">
+            <div class="product-name" id="moto-name-1"></div>
+            <div class="moto-variant-text" id="moto-variant-1" style="display:none;"></div>
+            <div class="service-badge red-badge" id="moto-ins-badge-1">
+              <span>ป.รถหาย 3 ปี</span>
+              <span>จ่ายสด 3,500</span>
+            </div>
+            <div class="regular-price-line" id="moto-cash-box-1">
+              <span>ราคาสด</span>
+              <span class="reg-val" id="moto-cash-val-1">0</span>
+            </div>
+            <div class="price-bottom-group">
+              <div class="price-label">ราคาผ่อน</div>
+              <div class="main-price"><span id="moto-price-1" style="font-size:2rem;">0</span> <span>.-</span></div>
+            </div>
+          </div>
+
+          <div class="right-table">
+            <div class="brand-header">SINTHANEE</div>
+            <div class="down-row">
+              <span>ดาวน์</span>
+              <span class="val" id="moto-down-1">0</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>จำนวนเดือน</th>
+                  <th>ผ่อน/เดือน</th>
+                </tr>
+              </thead>
+              <tbody id="moto-tbody-1"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="moto-total-bar">
+          <div class="moto-total-label">รวม เงินดาวน์ + ป.รถหาย จ่ายจริง</div>
+          <div class="moto-total-val"><span id="moto-total-pay-1">0</span><span class="unit">บาท</span></div>
+        </div>
+
+        <div class="card-footer">
+          <button class="copy-btn" onclick="copyMotoCard(false)">คัดลอกตาราง</button>
+        </div>
+      </div>
+
+      <!-- แบบที่ 2: ป.รถหาย หักจากเงินดาวน์ -->
+      <div class="promo-card" id="moto-card-deduct">
+        <div class="card-top">
+          <div class="left-info">
+            <div class="product-name" id="moto-name-2"></div>
+            <div class="moto-variant-text" id="moto-variant-2" style="display:none;"></div>
+            <div class="service-badge red-badge" id="moto-ins-badge-2">
+              <span>ป.รถหายหักจากเงินดาวน์</span>
+              <span>3,500</span>
+            </div>
+            <div class="regular-price-line" id="moto-cash-box-2">
+              <span>ราคาสด</span>
+              <span class="reg-val" id="moto-cash-val-2">0</span>
+            </div>
+            <div class="price-bottom-group">
+              <div class="price-label">ราคาผ่อน</div>
+              <div class="main-price"><span id="moto-price-2" style="font-size:2rem;">0</span> <span>.-</span></div>
+            </div>
+          </div>
+
+          <div class="right-table">
+            <div class="brand-header">SINTHANEE</div>
+            <div class="down-row">
+              <span>ดาวน์</span>
+              <span class="val" id="moto-down-2">0</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>จำนวนเดือน</th>
+                  <th>ผ่อน/เดือน</th>
+                </tr>
+              </thead>
+              <tbody id="moto-tbody-2"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="moto-total-bar">
+          <div class="moto-total-label">หัก ป.รถหาย จากเงินดาวน์ จ่ายจริง</div>
+          <div class="moto-total-val"><span id="moto-total-pay-2">0</span><span class="unit">บาท</span></div>
+        </div>
+
+        <div class="card-footer">
+          <button class="copy-btn" onclick="copyMotoCard(true)">คัดลอกตาราง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== สถานะและตัวแปรหลัก ====================
+    let activeCategory = 'appliance'; // เริ่มต้นที่ 'appliance' (เครื่องใช้ไฟฟ้า) เสมอ
+
+    // --- ตัวแปรฝั่งเครื่องใช้ไฟฟ้า ---
+    const ALLOWED_MONTHS = [30, 24, 18, 15, 12, 10, 6, 3];
+    const SERVICE_PLANS = {
+      screen: {
+        withoutHtml: '<span>ไม่มีบริการเสริม</span><span>จอแตก,ตกน้ำ</span>',
+        withHtml: '<span>มีบริการเสริม</span><span>จอแตก,ตกน้ำ</span>',
+        copyWithout: 'ไม่มีบริการเสริมจอแตก,ตกน้ำ',
+        copyWith: 'มีบริการเสริมจอแตก,ตกน้ำ',
+        isNoService: false
+      },
+      board: {
+        withoutHtml: '<span>ไม่มีบริการเสริมแผงวงจร,</span><span>ฟ้าผ่า,สัตว์แมลง</span>',
+        withHtml: '<span>มีบริการเสริมแผงวงจร,</span><span>ฟ้าผ่า,สัตว์แมลง</span>',
+        copyWithout: 'ไม่มีบริการเสริมแผงวงจร,ฟ้าผ่า,สัตว์แมลง',
+        copyWith: 'มีบริการเสริมแผงวงจร,ฟ้าผ่า,สัตว์แมลง',
+        isNoService: false
+      },
+      none: {
+        withoutHtml: '<span>เปลี่ยนแผนบริการเสริม</span>',
+        withHtml: '',
+        copyWithout: '',
+        copyWith: '',
+        isNoService: true
+      }
+    };
+
+    let monthsArr = [18, 15, 12, 10, 6];
+    let currentServicePlan = 'screen';
+    let currentDisplayMode = 'all';
+
+    // --- ตัวแปรฝั่งรถจักรยานยนต์ ---
+    let motoStepSpec = {
+      starter: '',
+      wheel: '',
+      brake: ''
+    };
+
+    const MOTO_INSURANCE_PLANS = {
+      u90_1: { yearsText: '1 ปี', price: 2000, label: 'ไม่เกิน 90,000 (1 ปี)' },
+      u90_2: { yearsText: '2 ปี', price: 2800, label: 'ไม่เกิน 90,000 (2 ปี)' },
+      u90_3: { yearsText: '3 ปี', price: 3500, label: 'ไม่เกิน 90,000 (3 ปี)' },
+      o90_1: { yearsText: '1 ปี', price: 3600, label: '90,001 ขึ้นไป (1 ปี)' },
+      o90_2: { yearsText: '2 ปี', price: 4800, label: '90,001 ขึ้นไป (2 ปี)' },
+      o90_3: { yearsText: '3 ปี', price: 5500, label: '90,001 ขึ้นไป (3 ปี)' },
+      used_1: { yearsText: '1 ปี', price: 1500, label: 'รถเก่า/มือสอง (1 ปี)' },
+      used_2: { yearsText: '2 ปี', price: 1800, label: 'รถเก่า/มือสอง (2 ปี)' },
+      none:  { yearsText: '',     price: 0,    label: 'ไม่ทำประกันรถหาย' }
+    };
+
+    const MOTO_PRESET_MONTHS = [48, 36, 24, 12];
+
+    let motoRowsState = [
+      { months: 48, isEditing: false, tempVal: '48', prevMonths: 48, error: '', openedAt: 0 },
+      { months: 36, isEditing: false, tempVal: '36', prevMonths: 36, error: '', openedAt: 0 },
+      { months: 24, isEditing: false, tempVal: '24', prevMonths: 24, error: '', openedAt: 0 },
+      { months: 12, isEditing: false, tempVal: '12', prevMonths: 12, error: '', openedAt: 0 }
+    ];
+    let currentMotoMode = 'all';
+
+    function customRound(val) {
+      const intPart = Math.floor(val + 1e-9);
+      return Math.ceil(intPart / 5) * 5;
+    }
+
+    function fmt(num) {
+      return num.toLocaleString('th-TH');
+    }
+
+    // ==================== สลับหมวดหมู่หลัก ====================
+    function switchCategory(cat) {
+      activeCategory = cat;
+      document.getElementById('cat-appliance').classList.toggle('active', cat === 'appliance');
+      document.getElementById('cat-motorcycle').classList.toggle('active', cat === 'motorcycle');
+
+      document.getElementById('appliance-controls').style.display = (cat === 'appliance') ? 'block' : 'none';
+      document.getElementById('cardsCaptureArea').style.display = (cat === 'appliance') ? 'flex' : 'none';
+
+      document.getElementById('motorcycle-controls').style.display = (cat === 'motorcycle') ? 'block' : 'none';
+      document.getElementById('motoCaptureArea').style.display = (cat === 'motorcycle') ? 'flex' : 'none';
+
+      if (cat === 'appliance') {
+        render();
+      } else {
+        document.body.classList.remove('no-service-mode');
+        renderMoto();
+      }
+    }
+
+    // ==================== เลือกแบบรถทีละขั้น (3 ขั้นตอน) ====================
+    function selectMotoStep(stepKey, val) {
+      if (motoStepSpec[stepKey] === val) {
+        motoStepSpec[stepKey] = '';
+        if (stepKey === 'starter') {
+          motoStepSpec.wheel = '';
+          motoStepSpec.brake = '';
+        } else if (stepKey === 'wheel') {
+          motoStepSpec.brake = '';
+        }
+      } else {
+        motoStepSpec[stepKey] = val;
+      }
+      updateMotoStepsUI();
+      renderMoto();
+    }
+
+    function resetMotoSteps() {
+      motoStepSpec = { starter: '', wheel: '', brake: '' };
+      updateMotoStepsUI();
+      renderMoto();
+    }
+
+    function updateMotoStepsUI() {
+      const { starter, wheel, brake } = motoStepSpec;
+
+      document.getElementById('resetMotoStepsBtn').style.display = starter ? 'inline-block' : 'none';
+      document.getElementById('step-wheel-group').style.display = starter ? 'block' : 'none';
+      document.getElementById('step-brake-group').style.display = (starter && wheel) ? 'block' : 'none';
+
+      document.querySelectorAll('#step-starter-pills .step-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim() === starter);
+      });
+      document.querySelectorAll('#step-wheel-pills .step-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim() === wheel);
+      });
+      document.querySelectorAll('#step-brake-pills .step-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim() === brake);
+      });
+    }
+
+    function getMotoVariantString() {
+      return [motoStepSpec.starter, motoStepSpec.wheel, motoStepSpec.brake]
+        .filter(Boolean)
+        .join(' - ');
+    }
+
+    // ==================== ฟังก์ชันฝั่งเครื่องใช้ไฟฟ้า ====================
+    function applyCardVisibility() {
+      if (activeCategory !== 'appliance') return;
+      const activePlan = SERVICE_PLANS[currentServicePlan] || SERVICE_PLANS.screen;
+      const cardNoSc = document.getElementById('card-no-sc');
+      const cardWithSc = document.getElementById('card-with-sc');
+      const modeTabsWrap = document.getElementById('modeTabsWrap');
+      const printBtn = document.getElementById('printCardsBtn');
+
+      if (activePlan.isNoService) {
+        document.body.classList.add('no-service-mode');
+        cardNoSc.classList.add('no-service-layout');
+        cardNoSc.style.display = 'block';
+        cardWithSc.style.display = 'none';
+        modeTabsWrap.classList.add('is-disabled');
+        printBtn.textContent = '🖨️ พิมพ์ตาราง (แนวนอนครึ่ง A4)';
+      } else {
+        document.body.classList.remove('no-service-mode');
+        cardNoSc.classList.remove('no-service-layout');
+        cardNoSc.style.display = (currentDisplayMode === 'all' || currentDisplayMode === 'no-sc') ? 'block' : 'none';
+        cardWithSc.style.display = (currentDisplayMode === 'all' || currentDisplayMode === 'with-sc') ? 'block' : 'none';
+        modeTabsWrap.classList.remove('is-disabled');
+        printBtn.textContent = '🖨️ พิมพ์ 2 ตาราง (แนวนอนครึ่ง A4)';
+      }
+    }
+
+    function setMode(mode) {
+      currentDisplayMode = mode;
+      document.querySelectorAll('#modeTabsWrap button').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('tab-' + mode).classList.add('active');
+      applyCardVisibility();
+    }
+
+    function updateServicePlan(planKey) {
+      if (SERVICE_PLANS[planKey]) {
+        currentServicePlan = planKey;
+        render();
+      }
+    }
+
+    function updateMonth(index, val) {
+      const parsed = parseInt(val, 10);
+      if (ALLOWED_MONTHS.includes(parsed)) {
+        monthsArr[index] = parsed;
+        render();
+      }
+    }
+
+    function buildMonthOptions(selectedMonth) {
+      return ALLOWED_MONTHS.map(m =>
+        `<option value="${m}" ${m === selectedMonth ? 'selected' : ''}>${m}</option>`
+      ).join('');
+    }
+
+    function buildRowsHtml(rows, isPrimaryTable) {
+      return rows.map((r, idx) => `
+        <tr>
+          <td>
+            <span class="month-cell-inline">
+              <select
+                class="month-select"
+                ${isPrimaryTable ? `onchange="updateMonth(${idx}, this.value)"` : 'disabled'}
+              >
+                ${buildMonthOptions(r.months)}
+              </select>
+              <span>ด.</span>
+            </span>
+          </td>
+          <td>${fmt(r.monthly)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function calcTable(totalPrice, downPayment, ratePercent) {
+      const principal = Math.max(totalPrice - downPayment, 0);
+      return monthsArr.map(m => {
+        const totalInterest = principal * (ratePercent / 100) * m;
+        const rawMonthly = (principal + totalInterest) / m;
+        return {
+          months: m,
+          monthly: customRound(rawMonthly)
+        };
+      });
+    }
+
+    function updateDiscountDisplay(cardIndex, tradeInDiscount, promoDiscount) {
+      const showTrade = tradeInDiscount > 0;
+      const showPromo = promoDiscount > 0;
+      const box = document.getElementById('disc-box-' + cardIndex);
+      const rowTrade = document.getElementById('disc-row-trade-' + cardIndex);
+      const rowPromo = document.getElementById('disc-row-promo-' + cardIndex);
+
+      rowTrade.style.display = showTrade ? 'flex' : 'none';
+      rowPromo.style.display = showPromo ? 'flex' : 'none';
+      box.style.display = (showTrade || showPromo) ? 'block' : 'none';
+
+      document.getElementById('disc-trade-' + cardIndex).textContent = `-${fmt(tradeInDiscount)}`;
+      document.getElementById('disc-promo-' + cardIndex).textContent = `-${fmt(promoDiscount)}`;
+    }
+
+    function render() {
+      const model = document.getElementById('modelName').value;
+      const basePrice = Math.max(parseFloat(document.getElementById('basePrice').value) || 0, 0);
+      const tradeInDiscount = Math.max(parseFloat(document.getElementById('tradeInDiscount').value) || 0, 0);
+      const promoDiscount = Math.max(parseFloat(document.getElementById('promoDiscount').value) || 0, 0);
+      const scPercent = Math.max(parseFloat(document.getElementById('scPercent').value) || 0, 0);
+      const downPercent = Math.max(parseFloat(document.getElementById('downPercent').value) || 0, 0);
+      const ratePercent = Math.max(parseFloat(document.getElementById('interestRate').value) || 0, 0);
+
+      const activePlan = SERVICE_PLANS[currentServicePlan] || SERVICE_PLANS.screen;
+      document.getElementById('servicePlanSelect').value = currentServicePlan;
+      document.getElementById('service-no-sc-display').innerHTML = activePlan.withoutHtml;
+      document.getElementById('service-with-sc-label').innerHTML = activePlan.withHtml;
+
+      applyCardVisibility();
+
+      const priceAfterTradeIn = Math.max(basePrice - tradeInDiscount, 0);
+      const rawSc = priceAfterTradeIn * (scPercent / 100);
+      const scPrice = Math.ceil(Number(rawSc.toFixed(6)));
+
+      const totalDiscount = tradeInDiscount + promoDiscount;
+      const netBasePrice = Math.max(basePrice - totalDiscount, 0);
+
+      const totalWithSc = netBasePrice + scPrice;
+
+      document.getElementById('sc-calc-preview').textContent = `= ${fmt(scPrice)} บาท (ฐาน ${fmt(priceAfterTradeIn)})`;
+      document.getElementById('total-discount-preview').textContent = `${fmt(totalDiscount)} บาท`;
+      document.getElementById('net-price-preview').textContent = `${fmt(netBasePrice)} บาท`;
+
+      const rawDown = netBasePrice * (downPercent / 100);
+      const downPayment = Math.ceil(Math.floor(rawDown) / 100) * 100;
+
+      // การ์ด 1: ไม่มีบริการเสริม
+      document.getElementById('name-1').textContent = model;
+      document.getElementById('reg-price-1').textContent = fmt(basePrice);
+      updateDiscountDisplay(1, tradeInDiscount, promoDiscount);
+      document.getElementById('price-1').textContent = fmt(netBasePrice);
+      document.getElementById('down-1').textContent = fmt(downPayment);
+      const rows1 = calcTable(netBasePrice, downPayment, ratePercent);
+      document.getElementById('tbody-1').innerHTML = buildRowsHtml(rows1, true);
+
+      // การ์ด 2: รวมบริการเสริม
+      document.getElementById('name-2').textContent = model;
+      document.getElementById('reg-price-2').textContent = fmt(basePrice);
+      updateDiscountDisplay(2, tradeInDiscount, promoDiscount);
+      document.getElementById('price-2').textContent = fmt(totalWithSc);
+      document.getElementById('sc-label').textContent = `บริการเสริม ${fmt(scPrice)}`;
+      document.getElementById('down-2').textContent = fmt(downPayment);
+      const rows2 = calcTable(totalWithSc, downPayment, ratePercent);
+      document.getElementById('tbody-2').innerHTML = buildRowsHtml(rows2, false);
+    }
+
+    function copyCard(withSc) {
+      const model = document.getElementById('modelName').value || 'สินค้า';
+      const regPrice = document.getElementById('basePrice').value || 0;
+      const tradeIn = document.getElementById('tradeInDiscount').value || 0;
+      const promo = document.getElementById('promoDiscount').value || 0;
+      const price = withSc ? document.getElementById('price-2').textContent : document.getElementById('price-1').textContent;
+      const down = document.getElementById('down-1').textContent;
+      const tbody = document.getElementById(withSc ? 'tbody-2' : 'tbody-1');
+      const activePlan = SERVICE_PLANS[currentServicePlan] || SERVICE_PLANS.screen;
+      const title = withSc ? activePlan.copyWith : activePlan.copyWithout;
+      const headerLine = title ? `📱 ${model} (${title})` : `📱 ${model}`;
+
+      let lines = [
+        headerLine,
+        `🏷️ ราคาปกติ: ${fmt(Number(regPrice))} บาท`,
+        `🔄 ส่วนลดต่อแลก: -${fmt(Number(tradeIn))} บาท`,
+        `🎁 ส่วนลดโปรโมชั่น: -${fmt(Number(promo))} บาท`,
+        `💰 ราคา: ${price} บาท`,
+        `💵 ดาวน์: ${down} บาท`
+      ];
+      tbody.querySelectorAll('tr').forEach((tr, idx) => {
+        const mVal = monthsArr[idx];
+        const payVal = tr.children[1].textContent;
+        lines.push(`• ${mVal} ด. ผ่อน ${payVal} บ./เดือน`);
+      });
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        alert('คัดลอกตารางค่างวดเรียบร้อยแล้ว!');
+      });
+    }
+
+    // ==================== ฟังก์ชันฝั่งรถจักรยานยนต์ ====================
+    function getMotoInterestRate(months) {
+      if (months >= 12 && months <= 35) return 1.07;
+      if (months >= 36 && months <= 47) return 1.09;
+      if (months === 48) return 1.12;
+      return 1.07;
+    }
+
+    function calcMotoMonthly(installmentPrice, downPayment, months) {
+      if (!months || months < 12 || months > 48) return 0;
+      const principal = Math.max(installmentPrice - downPayment, 0);
+      if (principal <= 0) return 0;
+      const ratePercent = getMotoInterestRate(months);
+      const totalInterest = principal * (ratePercent / 100) * months;
+      const rawMonthly = (principal + totalInterest) / months;
+      return Math.ceil(rawMonthly);
+    }
+
+    function setMotoMode(mode) {
+      currentMotoMode = mode;
+      document.querySelectorAll('#motoModeTabs button').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('moto-tab-' + mode).classList.add('active');
+
+      document.getElementById('moto-card-cash').style.display = (mode === 'all' || mode === 'cash') ? 'block' : 'none';
+      document.getElementById('moto-card-deduct').style.display = (mode === 'all' || mode === 'deduct') ? 'block' : 'none';
+    }
+
+    function updateMotoRowSelect(idx, val) {
+      const row = motoRowsState[idx];
+      if (!row) return;
+      if (val === 'custom') {
+        row.prevMonths = row.months;
+        row.isEditing = true;
+        row.tempVal = '';
+        row.error = 'ระบุได้แค่ 12-48 งวด';
+        row.openedAt = Date.now();
+        renderMoto();
+        // รอให้เมนู select บนมือถือปิดตัวลงก่อนแล้วค่อย focus ช่องพิมพ์
+        setTimeout(() => {
+          const inp = document.getElementById(`moto-custom-inp-${idx}`);
+          if (inp) {
+            inp.focus();
+            inp.click();
+          }
+        }, 260);
+      } else {
+        const parsed = parseInt(val, 10);
+        if (!isNaN(parsed) && parsed >= 12 && parsed <= 48) {
+          row.months = parsed;
+          row.prevMonths = parsed;
+        }
+        row.isEditing = false;
+        row.error = '';
+        renderMoto();
+      }
+    }
+
+    function handleMotoCustomInput(idx, rawVal) {
+      const row = motoRowsState[idx];
+      if (!row) return;
+      row.tempVal = rawVal;
+
+      const num = parseInt(rawVal, 10);
+      if (rawVal === '' || isNaN(num) || num < 12 || num > 48) {
+        row.error = 'ระบุได้แค่ 12-48 งวด';
+      } else {
+        row.months = num;
+        row.error = '';
+      }
+      updateMotoSingleRowDisplay(idx);
+    }
+
+    function handleMotoCustomKeydown(idx, e) {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        finalizeMotoCustomInput(idx, true);
+      } else if (e.key === 'Escape') {
+        const row = motoRowsState[idx];
+        if (row) {
+          row.months = row.prevMonths || 12;
+          row.isEditing = false;
+          row.error = '';
+          renderMoto();
+        }
+      }
+    }
+
+    function handleMotoCustomBlur(idx) {
+      const row = motoRowsState[idx];
+      if (!row || !row.isEditing) return;
+      // ป้องกันมือถือยิง blur ทันทีระหว่างที่เมนู select กำลังปิดตัวลง
+      if (Date.now() - row.openedAt < 450) {
+        setTimeout(() => {
+          const inp = document.getElementById(`moto-custom-inp-${idx}`);
+          if (inp && row.isEditing) inp.focus();
+        }, 50);
+        return;
+      }
+      setTimeout(() => {
+        if (row.isEditing) {
+          finalizeMotoCustomInput(idx, true);
+        }
+      }, 120);
+    }
+
+    function finalizeMotoCustomInput(idx, forceClose = false) {
+      const row = motoRowsState[idx];
+      if (!row || !row.isEditing) return;
+
+      const num = parseInt(row.tempVal, 10);
+      if (!isNaN(num) && num >= 12 && num <= 48) {
+        row.months = num;
+        row.prevMonths = num;
+      } else if (forceClose) {
+        row.months = row.prevMonths || 12;
+      } else {
+        return;
+      }
+      row.isEditing = false;
+      row.error = '';
+      renderMoto();
+    }
+
+    function updateMotoSingleRowDisplay(idx) {
+      const row = motoRowsState[idx];
+      const installmentPrice = Math.max(parseFloat(document.getElementById('motoInstallmentPrice').value) || 0, 0);
+      const downInput = Math.max(parseFloat(document.getElementById('motoDownAmount').value) || 0, 0);
+      const insKey = document.getElementById('motoInsuranceSelect').value;
+      const insPlan = MOTO_INSURANCE_PLANS[insKey] || MOTO_INSURANCE_PLANS.u90_3;
+
+      const down1 = downInput;
+      const down2 = Math.max(downInput - insPlan.price, 0);
+
+      const num = parseInt(row.tempVal, 10);
+      const validMonths = (!isNaN(num) && num >= 12 && num <= 48) ? num : null;
+
+      const warnEl = document.getElementById(`moto-warn-${idx}`);
+      const pay1El = document.getElementById(`moto-pay-1-${idx}`);
+      const pay2El = document.getElementById(`moto-pay-2-${idx}`);
+      const month2El = document.getElementById(`moto-month-2-${idx}`);
+
+      if (warnEl) {
+        warnEl.textContent = row.error || '';
+        warnEl.style.display = row.error ? 'block' : 'none';
+      }
+      if (month2El) {
+        month2El.textContent = validMonths ? `${validMonths} ด.` : `- ด.`;
+      }
+      if (pay1El) {
+        pay1El.textContent = validMonths ? fmt(calcMotoMonthly(installmentPrice, down1, validMonths)) : '-';
+      }
+      if (pay2El) {
+        pay2El.textContent = validMonths ? fmt(calcMotoMonthly(installmentPrice, down2, validMonths)) : '-';
+      }
+    }
+
+    function buildMotoSelectOptions(selectedMonths) {
+      const list = [...MOTO_PRESET_MONTHS];
+      if (!list.includes(selectedMonths)) {
+        list.push(selectedMonths);
+        list.sort((a, b) => b - a);
+      }
+
+      const presetOptions = list.map(m =>
+        `<option value="${m}" ${m === selectedMonths ? 'selected' : ''}>${m}</option>`
+      ).join('');
+
+      return presetOptions + `<option value="custom">ระบุเอง</option>`;
+    }
+
+    function renderMoto() {
+      const model = document.getElementById('motoModelName').value;
+      const variantText = getMotoVariantString();
+      const cashPriceRaw = document.getElementById('motoCashPrice').value.trim();
+      const cashPrice = Math.max(parseFloat(cashPriceRaw) || 0, 0);
+      const installmentPrice = Math.max(parseFloat(document.getElementById('motoInstallmentPrice').value) || 0, 0);
+      const downInput = Math.max(parseFloat(document.getElementById('motoDownAmount').value) || 0, 0);
+      const insKey = document.getElementById('motoInsuranceSelect').value;
+      const insPlan = MOTO_INSURANCE_PLANS[insKey] || MOTO_INSURANCE_PLANS.u90_3;
+
+      if (insPlan.price > 0) {
+        document.getElementById('moto-ins-preview').textContent = `ป.รถหาย ${insPlan.yearsText} = ${fmt(insPlan.price)} บาท`;
+      } else {
+        document.getElementById('moto-ins-preview').textContent = `ไม่ทำประกันรถหาย = 0 บาท`;
+      }
+
+      const varEl1 = document.getElementById('moto-variant-1');
+      const varEl2 = document.getElementById('moto-variant-2');
+      if (variantText) {
+        varEl1.textContent = variantText;
+        varEl2.textContent = variantText;
+        varEl1.style.display = 'block';
+        varEl2.style.display = 'block';
+      } else {
+        varEl1.style.display = 'none';
+        varEl2.style.display = 'none';
+      }
+
+      const showCashPrice = cashPriceRaw !== '' && cashPrice > 0;
+      document.getElementById('moto-cash-box-1').style.display = showCashPrice ? 'flex' : 'none';
+      document.getElementById('moto-cash-box-2').style.display = showCashPrice ? 'flex' : 'none';
+      document.getElementById('moto-cash-val-1').textContent = fmt(cashPrice);
+      document.getElementById('moto-cash-val-2').textContent = fmt(cashPrice);
+
+      // การ์ดที่ 1: ป.รถหาย จ่ายสด (รวมกับค่าเงินดาวน์)
+      const down1 = downInput;
+      const totalActualPay1 = down1 + insPlan.price;
+
+      document.getElementById('moto-name-1').textContent = model;
+      document.getElementById('moto-ins-badge-1').innerHTML = insPlan.price > 0
+        ? `<span>ป.รถหาย ${insPlan.yearsText}</span><span>จ่ายสด ${fmt(insPlan.price)}</span>`
+        : `<span>ไม่มีประกันรถหาย</span><span>0 บาท</span>`;
+      document.getElementById('moto-price-1').textContent = fmt(installmentPrice);
+      document.getElementById('moto-down-1').textContent = fmt(down1);
+      document.getElementById('moto-total-pay-1').textContent = fmt(totalActualPay1);
+
+      // การ์ดที่ 2: ป.รถหาย หักจากเงินดาวน์
+      const down2 = Math.max(downInput - insPlan.price, 0);
+      const totalActualPay2 = downInput;
+
+      document.getElementById('moto-name-2').textContent = model;
+      document.getElementById('moto-ins-badge-2').innerHTML = insPlan.price > 0
+        ? `<span>ป.รถหายหักจากเงินดาวน์</span><span>${fmt(insPlan.price)}</span>`
+        : `<span>ไม่มีประกันรถหาย</span><span>0 บาท</span>`;
+      document.getElementById('moto-price-2').textContent = fmt(installmentPrice);
+      document.getElementById('moto-down-2').textContent = fmt(down2);
+      document.getElementById('moto-total-pay-2').textContent = fmt(totalActualPay2);
+
+      let rowsHtml1 = '';
+      let rowsHtml2 = '';
+
+      motoRowsState.forEach((row, idx) => {
+        const pay1Text = fmt(calcMotoMonthly(installmentPrice, down1, row.months));
+        const pay2Text = fmt(calcMotoMonthly(installmentPrice, down2, row.months));
+
+        if (row.isEditing) {
+          const tempNum = parseInt(row.tempVal, 10);
+          const isValidTemp = (!isNaN(tempNum) && tempNum >= 12 && tempNum <= 48);
+          const editPay1 = isValidTemp ? fmt(calcMotoMonthly(installmentPrice, down1, tempNum)) : '-';
+          const editPay2 = isValidTemp ? fmt(calcMotoMonthly(installmentPrice, down2, tempNum)) : '-';
+
+          rowsHtml1 += `
+            <tr>
+              <td>
+                <div class="custom-month-inline">
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    id="moto-custom-inp-${idx}"
+                    class="custom-month-input"
+                    min="12"
+                    max="48"
+                    placeholder="12-48"
+                    value="${row.tempVal}"
+                    oninput="handleMotoCustomInput(${idx}, this.value)"
+                    onkeydown="handleMotoCustomKeydown(${idx}, event)"
+                    onblur="handleMotoCustomBlur(${idx})"
+                  />
+                  <span>ด.</span>
+                  <button type="button" class="custom-month-ok" onmousedown="event.preventDefault(); finalizeMotoCustomInput(${idx}, true);" ontouchstart="event.preventDefault(); finalizeMotoCustomInput(${idx}, true);">ตกลง</button>
+                </div>
+                <span class="custom-month-warn" id="moto-warn-${idx}" style="display:${row.error ? 'block' : 'none'};">${row.error}</span>
+              </td>
+              <td id="moto-pay-1-${idx}">${editPay1}</td>
+            </tr>
+          `;
+
+          rowsHtml2 += `
+            <tr>
+              <td id="moto-month-2-${idx}">${isValidTemp ? `${tempNum} ด.` : `- ด.`}</td>
+              <td id="moto-pay-2-${idx}">${editPay2}</td>
+            </tr>
+          `;
+        } else {
+          rowsHtml1 += `
+            <tr>
+              <td>
+                <span class="month-cell-inline">
+                  <select class="month-select" onchange="updateMotoRowSelect(${idx}, this.value)">
+                    ${buildMotoSelectOptions(row.months)}
+                  </select>
+                  <span>ด.</span>
+                </span>
+              </td>
+              <td id="moto-pay-1-${idx}">${pay1Text}</td>
+            </tr>
+          `;
+
+          rowsHtml2 += `
+            <tr>
+              <td id="moto-month-2-${idx}">${row.months} ด.</td>
+              <td id="moto-pay-2-${idx}">${pay2Text}</td>
+            </tr>
+          `;
+        }
+      });
+
+      document.getElementById('moto-tbody-1').innerHTML = rowsHtml1;
+      document.getElementById('moto-tbody-2').innerHTML = rowsHtml2;
+    }
+
+    function copyMotoCard(isDeduct) {
+      const model = document.getElementById('motoModelName').value || 'รถจักรยานยนต์';
+      const variantText = getMotoVariantString();
+      const cashPriceRaw = document.getElementById('motoCashPrice').value.trim();
+      const cashPrice = Math.max(parseFloat(cashPriceRaw) || 0, 0);
+      const installmentPrice = Math.max(parseFloat(document.getElementById('motoInstallmentPrice').value) || 0, 0);
+      const downInput = Math.max(parseFloat(document.getElementById('motoDownAmount').value) || 0, 0);
+      const insKey = document.getElementById('motoInsuranceSelect').value;
+      const insPlan = MOTO_INSURANCE_PLANS[insKey] || MOTO_INSURANCE_PLANS.u90_3;
+
+      const downVal = isDeduct ? Math.max(downInput - insPlan.price, 0) : downInput;
+      const totalPay = isDeduct ? downInput : (downInput + insPlan.price);
+      const insLine = insPlan.price > 0
+        ? (isDeduct ? `🛡️ ป.รถหายหักจากเงินดาวน์: ${fmt(insPlan.price)} บาท` : `🛡️ ป.รถหาย ${insPlan.yearsText} จ่ายสด: ${fmt(insPlan.price)} บาท`)
+        : `🛡️ ประกันรถหาย: ไม่มี`;
+
+      let lines = [`🏍️ ${model}`];
+      if (variantText) {
+        lines.push(`⚙️ แบบรถ: ${variantText}`);
+      }
+      lines.push(insLine);
+      if (cashPriceRaw !== '' && cashPrice > 0) {
+        lines.push(`💵 ราคาสด: ${fmt(cashPrice)} บาท`);
+      }
+      lines.push(`💰 ราคาผ่อน: ${fmt(installmentPrice)} บาท`);
+      lines.push(`💳 ดาวน์: ${fmt(downVal)} บาท`);
+
+      motoRowsState.forEach(row => {
+        if (row.months >= 12 && row.months <= 48) {
+          lines.push(`• ${row.months} ด. ผ่อน ${fmt(calcMotoMonthly(installmentPrice, downVal, row.months))} บ./เดือน`);
+        }
+      });
+
+      lines.push(isDeduct
+        ? `✅ หัก ป.รถหาย จากเงินดาวน์ จ่ายจริง: ${fmt(totalPay)} บาท`
+        : `✅ รวม เงินดาวน์ + ป.รถหาย จ่ายจริง: ${fmt(totalPay)} บาท`
+      );
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        alert('คัดลอกตารางค่างวดรถจักรยานยนต์เรียบร้อยแล้ว!');
+      });
+    }
+
+    // ==================== พิมพ์และบันทึกภาพ (รองรับทั้ง 2 หมวด) ====================
+    function printCards() {
+      motoRowsState.forEach((r, idx) => {
+        if (r.isEditing) finalizeMotoCustomInput(idx, true);
+      });
+      window.print();
+    }
+
+    async function saveCardsAsImage() {
+      motoRowsState.forEach((r, idx) => {
+        if (r.isEditing) finalizeMotoCustomInput(idx, true);
+      });
+
+      const isMoto = (activeCategory === 'motorcycle');
+      const captureArea = document.getElementById(isMoto ? 'motoCaptureArea' : 'cardsCaptureArea');
+      const btn = document.getElementById(isMoto ? 'saveMotoImageBtn' : 'saveCardsImageBtn');
+      const originalText = btn.textContent;
+
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึก...';
+      captureArea.classList.add('capturing');
+
+      try {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const canvas = await html2canvas(captureArea, {
+          scale: 2,
+          backgroundColor: '#111827',
+          useCORS: true,
+          logging: false
+        });
+
+        const modelInputId = isMoto ? 'motoModelName' : 'modelName';
+        const modelRaw = document.getElementById(modelInputId).value.trim();
+        const safeModel = modelRaw ? modelRaw.replace(/[\\/:*?"<>|]+/g, '_') : 'SINTHANEE';
+        const dateStr = new Date().toISOString().slice(0, 10);
+
+        const link = document.createElement('a');
+        link.download = `${safeModel}_ค่างวด_${dateStr}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (err) {
+        console.error('บันทึกภาพไม่สำเร็จ:', err);
+        alert('ไม่สามารถบันทึกภาพได้ กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        captureArea.classList.remove('capturing');
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    // เริ่มต้นหน้าเครื่องใช้ไฟฟ้าเสมอเมื่อเปิดโปรแกรม
+    switchCategory('appliance');
+  </script>
+</body>
+</html>
